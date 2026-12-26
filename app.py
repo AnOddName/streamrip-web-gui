@@ -680,6 +680,12 @@ def get_album_art():
                     pass
                 return jsonify({'album_art': ''})
             else:
+                if media_type == 'album':
+                    result = fetch_deezer_album_details(item_id)
+                    if result:
+                        album_art_cache[cache_key] = result
+                        return jsonify(result)
+                    return jsonify({'album_art': f"https://api.deezer.com/album/{item_id}/image"})
                 album_art = f"https://api.deezer.com/{media_type}/{item_id}/image"
                 if album_art:
                     album_art_cache[cache_key] = album_art
@@ -772,6 +778,21 @@ def fetch_single_album_art(item_id, media_type, app_id):
             }
     except Exception as e:
         logger.error(f"Error fetching Qobuz album art: {e}")
+    return {}
+
+def fetch_deezer_album_details(album_id):
+    try:
+        response = requests.get(f"https://api.deezer.com/album/{album_id}", timeout=3)
+        data = response.json()
+        if response.status_code == 200 and 'error' not in data:
+            return {
+                'album_art': data.get('cover_medium') or f"https://api.deezer.com/album/{album_id}/image",
+                'tracks_count': data.get('nb_tracks'),
+                'release_type': data.get('record_type'),
+                'year': (data.get('release_date') or '')[:4] or None,
+            }
+    except Exception as e:
+        logger.error(f"Error fetching Deezer album details: {e}")
     return {}
 
 def get_qobuz_app_id():

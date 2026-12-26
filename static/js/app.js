@@ -55,6 +55,7 @@ async function loadStatus() {
             metadata: item.metadata || {},
             status: item.status,
             output: item.output,
+            error: item.error,
             completedAt: item.completed_at ? item.completed_at * 1000 : Date.now()
         }));
 
@@ -91,6 +92,10 @@ function handleSSEMessage(data) {
         default:
             console.log('Unknown SSE message type:', data.type);
     }
+}
+
+function errorLine(item) {
+    return item.error ? `<div class="download-error">${escapeHtml(String(item.error))}</div>` : '';
 }
 
 function handleDownloadStarted(data) {
@@ -141,8 +146,8 @@ function renderDownloadHistory() {
     }
     
     container.innerHTML = downloadHistory.map(item => {
-        const statusIcon = item.status === 'completed' ? '✓' : '✗';
-        const statusClass = item.status === 'completed' ? 'success' : 'error';
+        const statusIcon = { completed: '✓', incomplete: '!' }[item.status] || '✗';
+        const statusClass = { completed: 'success', incomplete: 'warning' }[item.status] || 'error';
         
         return `
         <div class="download-item ${item.status}">
@@ -154,6 +159,7 @@ function renderDownloadHistory() {
                 <div class="download-info">
                     <div class="download-title">${item.metadata?.title || 'Unknown'}</div>
                     <div class="download-artist">${item.metadata?.artist || 'Unknown Artist'}</div>
+                    ${errorLine(item)}
                     <div class="download-meta">
                         <span class="status-badge ${item.status}">${item.status}</span>
                         ${item.metadata?.service ? 
@@ -180,7 +186,8 @@ function handleDownloadCompleted(data) {
     if (download) {
         download.status = data.status;
         download.endTime = Date.now();
-        download.output = data.output || download.allOutput.join('\n') || 'No output captured';
+        download.error = data.error;
+        download.output = data.output || download.allOutput?.join('\n') || 'No output captured';
         updateDownloadElement(data.id, download);
         
         setTimeout(() => {
@@ -244,6 +251,7 @@ function renderActiveDownloads() {
                 <div class="download-info">
                     <div class="download-title">${item.metadata.title || 'Unknown'}</div>
                     <div class="download-artist">${item.metadata.artist || 'Unknown Artist'}</div>
+                    ${errorLine(item)}
                     <div class="download-meta">
                         <span class="status-badge ${item.status}">${item.status}</span>
                         ${item.metadata.service ? 
@@ -496,17 +504,17 @@ function displayCurrentPage() {
         return;
     }
     
-    resultsDiv.innerHTML = pageResults.map(result => `
+    resultsDiv.innerHTML = pageResults.map((result, i) => `
         <div class="search-result-item" data-id="${result.id}" data-source="${result.service}" data-type="${result.type}">
             <div class="result-album-art placeholder" id="art-${result.id}">▶</div>
             <div class="result-info">
                 <span class="result-service">${result.service}</span>
                 ${result.title ? `<div class="result-title">${result.title}</div>` : ''}
                 <div class="result-artist">${result.artist || result.desc}</div>
-                ${result.id ? `<div class="result-id">ID: ${result.id} (${result.type})</div>` : ''}
+                ${result.id ? `<div class="result-id">ID: ${result.id.split('|')[0]} (${result.type})</div>` : ''}
             </div>
-            ${result.url ? `
-                <button class="result-download-btn" onclick="downloadFromUrl('${result.url}')">
+            ${result.id ? `
+                <button class="result-download-btn" onclick="downloadResult(${startIndex + i}, this)">
                     DOWNLOAD
                 </button>
             ` : `
@@ -640,28 +648,10 @@ async function loadAlbumArtForVisibleItems() {
         }
     }
 }
-async function downloadFromUrl(url) {
+async function downloadResult(index, button) {
+    const result = allSearchResults[index];
     const quality = document.getElementById('qualitySelect').value;
-    
-    const searchResults = document.querySelectorAll('.search-result-item');
-    let metadata = {};
-    
-    searchResults.forEach(item => {
-        const btn = item.querySelector('.result-download-btn');
-        if (btn && btn.onclick && btn.onclick.toString().includes(url)) {
-            const serviceEl = item.querySelector('.result-service');
-            const titleEl = item.querySelector('.result-title');
-            const artistEl = item.querySelector('.result-artist');
-            const artImg = item.querySelector('.result-album-art img');
-            
-            metadata = {
-                title: titleEl?.textContent || '',
-                artist: artistEl?.textContent || '',
-                service: serviceEl?.textContent?.toLowerCase() || '',
-                album_art: artImg?.src || ''
-            };
-        }
-    });
+    const artImg = button.closest('.search-result-item').querySelector('.result-album-art img');
     
     switchTab('active');
     
@@ -670,9 +660,14 @@ async function downloadFromUrl(url) {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({ 
-                url: url,
-                quality: parseInt(quality),
-                ...metadata
+                url: result.url,
+                id: result.id,
+                type: result.type,
+                service: result.service,
+                title: result.title,
+                artist: result.artist,
+                album_art: artImg?.src || '',
+                quality: parseInt(quality)
             })
         });
         

@@ -622,9 +622,9 @@ async function loadAlbumArtForVisibleItems() {
                     if (existing) existing.remove();
 
                     const parts = [];
-                    if (data.release_type) parts.push(data.release_type.charAt(0).toUpperCase() + data.release_type.slice(1));
+                    if (data.release_type) parts.push(data.release_type === 'ep' ? 'EP' : data.release_type.charAt(0).toUpperCase() + data.release_type.slice(1));
                     if (data.year) parts.push(data.year);
-                    if (data.tracks_count) parts.push(`${data.tracks_count} tracks`);
+                    if (data.tracks_count) parts.push(`${data.tracks_count} ${data.tracks_count === 1 ? 'track' : 'tracks'}`);
 
 
                     const meta = document.createElement('span');

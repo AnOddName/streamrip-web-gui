@@ -10,6 +10,13 @@ let allSearchResults = [];
 
 const SERVICE_NAMES = { qobuz: 'Qobuz', tidal: 'Tidal', deezer: 'Deezer', soundcloud: 'SoundCloud' };
 
+const SEARCH_QUALITIES = {
+    qobuz: { 1: '320kbps MP3', 2: '16-bit FLAC', 3: '24-bit FLAC (96kHz)', 4: '24-bit FLAC (192kHz)' },
+    tidal: { 0: 'Low (AAC)', 1: 'High (AAC)', 2: '16-bit FLAC', 3: 'Hi-res' },
+    deezer: { 0: '128kbps MP3', 1: '320kbps MP3', 2: '16-bit FLAC' }
+};
+let preferredQuality = 3;
+
 let eventSource = null;
 let activeDownloads = new Map();
 let downloadHistory = [];
@@ -394,6 +401,17 @@ async function loadFiles() {
     }
 }
 
+function updateSearchQuality(source) {
+    const options = SEARCH_QUALITIES[source];
+    document.getElementById('searchQualityField').hidden = !options;
+    if (!options) return;
+    
+    const levels = Object.keys(options).map(Number);
+    const select = document.getElementById('searchQuality');
+    select.innerHTML = levels.map(level => `<option value="${level}">${options[level]}</option>`).join('');
+    select.value = Math.max(levels[0], Math.min(levels[levels.length - 1], preferredQuality));
+}
+
 function setSearchType(type, element) {
     currentSearchType = type;
     document.querySelectorAll('.search-type-btn').forEach(btn => btn.classList.remove('active'));
@@ -415,6 +433,7 @@ async function searchMusic() {
     currentPage = 1;
     allSearchResults = [];
     totalResults = 0;
+    updateSearchQuality(source);
     updatePaginationControls();
     
     try {
@@ -528,6 +547,7 @@ function displayCurrentPage() {
 }
 function updatePaginationControls() {
     const totalPages = Math.max(1, Math.ceil(totalResults / itemsPerPage));
+    document.getElementById('searchControls').hidden = totalResults === 0;
     document.getElementById('pageInfo').textContent = `Page ${currentPage} of ${totalPages}`;
     document.getElementById('resultsCount').textContent = `${totalResults} ${totalResults === 1 ? 'result' : 'results'}`;
     
@@ -626,7 +646,7 @@ async function loadAlbumArtForVisibleItems() {
 }
 async function downloadResult(index, button) {
     const result = allSearchResults[index];
-    const quality = document.getElementById('qualitySelect').value;
+    const quality = document.getElementById('searchQuality').value || preferredQuality;
     const artImg = button.closest('.search-result-item').querySelector('.result-album-art img');
     
     switchTab('active');

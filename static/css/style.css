@@ -1,5 +1,3 @@
-/* static/css/style.css */
-
 * {
     margin: 0;
     padding: 0;
@@ -7,17 +5,20 @@
 }
 
 :root {
+    color-scheme: dark;
     --bg-primary: #0a0a0a;
     --bg-secondary: #141414;
     --bg-tertiary: #1a1a1a;
     --text-primary: #ffffff;
-    --text-secondary: #888888;
-    --text-tertiary: #555555;
+    --text-secondary: #a8a8a8;
+    --text-tertiary: #8a8a8a;
     --accent: #ffffff;
     --border: #2a2a2a;
-    --success: #00ff88;
-    --error: #ff3333;
-    --warning: #ffaa00;
+    --border-strong: #4a4a4a;
+    --success: #4cc38a;
+    --error: #f2555a;
+    --warning: #e5a443;
+    --ease: 160ms cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 body {
@@ -25,8 +26,9 @@ body {
     background: var(--bg-primary);
     color: var(--text-primary);
     min-height: 100vh;
-    padding: 20px;
-    line-height: 1.6;
+    padding: 24px;
+    font-size: 14px;
+    line-height: 20px;
 }
 
 .container {
@@ -36,79 +38,86 @@ body {
 
 .header {
     border-bottom: 1px solid var(--border);
-    padding: 30px 0;
-    margin-bottom: 30px;
+    padding: 16px 0 32px;
+    margin-bottom: 32px;
 }
 
 h1 {
     font-size: 48px;
+    line-height: 56px;
     font-weight: 300;
     letter-spacing: 8px;
-    margin-bottom: 10px;
 }
 
-.subtitle {
-    color: var(--text-secondary);
-    font-size: 12px;
-    text-transform: uppercase;
-    letter-spacing: 2px;
+/* Sections */
+.section {
+    background: var(--bg-secondary);
+    border: 1px solid var(--border);
+    padding: 24px;
+    margin-bottom: 24px;
 }
 
-
-.input-group {
+.section-header {
     display: flex;
-    gap: 10px;
-    margin-bottom: 30px;
+    align-items: center;
+    gap: 16px;
+    margin-bottom: 20px;
+}
+
+.section-header h2 {
+    font-size: 16px;
+    line-height: 24px;
+    font-weight: 500;
+}
+
+.section-header .divider {
+    flex: 1;
+    height: 1px;
+    background: var(--border);
+}
+
+/* Controls */
+input[type="text"],
+select,
+button {
+    height: 44px;
+    background: var(--bg-primary);
+    border: 1px solid var(--border);
+    color: var(--text-primary);
+    font-family: inherit;
+    font-size: 14px;
+    transition: color var(--ease), background-color var(--ease), border-color var(--ease);
 }
 
 input[type="text"] {
     flex: 1;
-    padding: 12px;
-    background: var(--bg-primary);
-    border: 1px solid var(--border);
-    color: var(--text-primary);
-    font-family: inherit;
-    font-size: 14px;
-    transition: border-color 0.2s;
+    min-width: 0;
+    padding: 0 12px;
 }
 
-input[type="text"]:focus {
-    outline: none;
-    border-color: var(--accent);
-}
-
-input[type="text"]::placeholder {
+input[type="text"]::placeholder,
+.config-editor::placeholder {
     color: var(--text-tertiary);
+    opacity: 1;
 }
 
 select {
-    padding: 12px;
-    background: var(--bg-primary);
-    border: 1px solid var(--border);
-    color: var(--text-primary);
-    font-family: inherit;
-    font-size: 14px;
+    padding: 0 12px;
+    min-width: 152px;
     cursor: pointer;
-    min-width: 150px;
 }
 
-select:focus {
+input[type="text"]:focus,
+select:focus,
+.config-editor:focus {
     outline: none;
     border-color: var(--accent);
 }
 
 button {
-    padding: 12px 24px;
-    background: var(--bg-primary);
-    color: var(--text-primary);
-    border: 1px solid var(--accent);
-    font-family: inherit;
-    font-size: 12px;
-    font-weight: 400;
-    letter-spacing: 1px;
+    padding: 0 24px;
+    border-color: var(--accent);
     cursor: pointer;
-    transition: all 0.2s;
-    text-transform: uppercase;
 }
 
 button:hover:not(:disabled) {
@@ -116,45 +125,209 @@ button:hover:not(:disabled) {
     color: var(--bg-primary);
 }
 
+button:focus-visible,
+.toggle-output:focus-visible,
+summary:focus-visible {
+    outline: 1px solid var(--accent);
+    outline-offset: 2px;
+}
+
 button:disabled {
-    opacity: 0.3;
+    border-color: var(--border);
+    color: var(--text-tertiary);
     cursor: not-allowed;
 }
 
-.secondary-btn {
+.secondary-btn,
+.pagination button,
+.result-download-btn {
+    height: 36px;
+    padding: 0 16px;
+    font-size: 13px;
+    border-color: var(--border-strong);
+}
+
+.config-buttons .secondary-btn {
+    height: 44px;
+    padding: 0 24px;
+    font-size: 14px;
+}
+
+.input-group {
+    display: flex;
+    gap: 12px;
+}
+
+/* Search */
+.search-options {
+    display: flex;
+    gap: 12px;
+    margin-bottom: 12px;
+}
+
+.search-type-selector {
+    display: flex;
+    flex: 1;
+}
+
+.search-type-btn {
+    flex: 1;
+    padding: 0 16px;
     border-color: var(--border);
     color: var(--text-secondary);
 }
 
-.secondary-btn:hover:not(:disabled) {
-    border-color: var(--accent);
-    background: transparent;
-    color: var(--accent);
+.search-type-btn:not(:last-child) {
+    border-right: none;
 }
 
+.search-type-btn.active {
+    background: var(--accent);
+    color: var(--bg-primary);
+    border-color: var(--accent);
+}
+
+.search-type-btn:hover:not(.active):not(:disabled) {
+    background: var(--bg-tertiary);
+    color: var(--text-primary);
+}
+
+.search-controls {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 16px;
+    margin: 20px 0 12px;
+    font-size: 13px;
+    color: var(--text-secondary);
+    font-variant-numeric: tabular-nums;
+}
+
+.pagination {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+}
+
+/* Rows */
+.search-result-item,
+.download-item,
+.file-item {
+    background: var(--bg-tertiary);
+    border: 1px solid var(--border);
+    padding: 12px;
+    margin-bottom: 8px;
+    transition: border-color var(--ease);
+}
+
+.search-result-item:hover,
+.download-item:hover,
+.file-item:hover {
+    border-color: var(--border-strong);
+}
+
+.search-result-item,
+.download-content {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+}
+
+.result-album-art,
+.download-album-art {
+    width: 64px;
+    height: 64px;
+    flex-shrink: 0;
+    object-fit: cover;
+    background: var(--bg-primary);
+}
+
+.result-album-art img {
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+}
+
+.result-album-art.placeholder,
+.download-album-art.placeholder {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: var(--text-tertiary);
+    font-size: 20px;
+}
+
+.result-info,
+.download-info {
+    flex: 1;
+    min-width: 0;
+}
+
+.result-title,
+.result-artist,
+.download-title,
+.download-artist {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.result-title,
+.download-title {
+    font-weight: 500;
+}
+
+.result-artist,
+.download-artist {
+    font-size: 13px;
+    color: var(--text-secondary);
+}
+
+.result-meta,
+.download-meta {
+    display: flex;
+    flex-wrap: wrap;
+    column-gap: 16px;
+    margin-top: 4px;
+    font-size: 12px;
+    line-height: 16px;
+    color: var(--text-tertiary);
+}
+
+.result-extra-meta {
+    color: var(--text-secondary);
+}
+
+.result-download-btn {
+    flex-shrink: 0;
+}
+
+.search-result-item:last-child,
+.download-item:last-child,
+.file-item:last-child {
+    margin-bottom: 0;
+}
+
+/* Downloads */
 .tabs {
     display: flex;
-    gap: 0;
-    margin-bottom: 30px;
+    margin-bottom: 20px;
     border-bottom: 1px solid var(--border);
-        margin-top: 10px;
 }
 
 .tab {
-    padding: 15px 30px;
+    padding: 0 24px;
+    margin-bottom: -1px;
     background: transparent;
     border: none;
     border-bottom: 2px solid transparent;
-    color: var(--text-tertiary);
-    cursor: pointer;
-    font-size: 12px;
-    letter-spacing: 1px;
-    transition: all 0.2s;
-    margin-bottom: -1px;
+    color: var(--text-secondary);
 }
 
-.tab:hover {
-    color: var(--text-secondary);
+.tab:hover:not(:disabled) {
+    background: transparent;
+    color: var(--text-primary);
 }
 
 .tab.active {
@@ -164,66 +337,88 @@ button:disabled {
 
 .tab-content {
     display: none;
-    min-height: 400px;
+    min-height: 200px;
 }
 
 .tab-content.active {
     display: block;
 }
 
-.download-item {
-    background: var(--bg-tertiary);
+.status-badge {
+    text-transform: capitalize;
+}
+
+.status-badge.downloading,
+.status-badge.incomplete {
+    color: var(--warning);
+}
+
+.status-badge.completed {
+    color: var(--success);
+}
+
+.status-badge.failed,
+.status-badge.error {
+    color: var(--error);
+}
+
+.download-error {
+    margin-top: 4px;
+    font-size: 13px;
+    color: var(--text-secondary);
+    overflow-wrap: anywhere;
+}
+
+.toggle-output {
+    display: inline-block;
+    margin-top: 4px;
+    font-size: 12px;
+    color: var(--text-secondary);
+    cursor: pointer;
+    transition: color var(--ease);
+}
+
+.toggle-output:hover {
+    color: var(--text-primary);
+}
+
+.download-output {
+    display: none;
+    margin-top: 12px;
+    padding: 12px;
+    max-height: 200px;
+    overflow-y: auto;
+    background: var(--bg-primary);
     border: 1px solid var(--border);
-    padding: 20px;
-    margin-bottom: 10px;
-    position: relative;
-    transition: border-color 0.2s;
+    font-size: 12px;
+    color: var(--text-secondary);
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
 }
 
-.download-item:hover {
-    border-color: var(--text-tertiary);
-}
-
-.download-item.downloading {
-    border-left: 3px solid var(--warning);
-}
-
-.download-item.completed {
-    border-left: 3px solid var(--success);
-}
-
-.download-item.incomplete {
-    border-left: 3px solid var(--warning);
-}
-
-.download-item.failed {
-    border-left: 3px solid var(--error);
-}
-
-.download-content {
-    display: flex;
-    gap: 15px;
-    align-items: center;
-    position: relative;
+.download-item.expanded .download-output {
+    display: block;
 }
 
 .download-spinner {
-    margin-left: auto;
-    margin-right: 15px;
     flex-shrink: 0;
-    width: 24px;
-    height: 24px;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    font-family: 'IBM Plex Mono', monospace;
+    margin: 0 12px;
     font-size: 20px;
-    color: var(--accent);
 }
 
-.download-spinner::after {
+.download-item:not(:has(.status-badge.downloading)) .download-spinner {
+    display: none;
+}
+
+.download-spinner::after,
+.search-spinner::after {
     content: '⠋';
     animation: terminal-spin 0.8s steps(10) infinite;
+}
+
+.search-spinner {
+    margin-right: 8px;
+    color: var(--text-primary);
 }
 
 @keyframes terminal-spin {
@@ -240,391 +435,96 @@ button:disabled {
     100% { content: '⠋'; }
 }
 
-.download-album-art {
-    width: 60px;
-    height: 60px;
-    object-fit: cover;
-    border: 1px solid var(--border);
-    flex-shrink: 0;
-}
-
-.download-album-art.placeholder {
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    background: var(--bg-primary);
-    color: var(--text-tertiary);
-    font-size: 24px;
-    position: relative;
-    overflow: hidden;
-}
-
-
-.download-title {
-    font-size: 15px;
-    color: var(--text-primary);
-    margin-bottom: 4px;
-    font-weight: 500;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-}
-
-.download-artist {
-    font-size: 13px;
-    color: var(--text-secondary);
-    margin-bottom: 8px;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-}
-
-
-.download-meta {
-    display: flex;
-    align-items: center;
-    gap: 10px;
-    flex-wrap: wrap;
-}
-
-.service-badge {
-    display: inline-block;
-    padding: 2px 8px;
-    font-size: 10px;
-    text-transform: uppercase;
-    letter-spacing: 0.5px;
-    border: 1px solid var(--text-tertiary);
-    color: var(--text-tertiary);
-}
-
-
-.download-album-art.placeholder.success {
-    color: var(--success);
-}
-
-.download-album-art.placeholder.warning {
-    color: var(--warning);
-}
-
-.download-album-art.placeholder.error {
-    color: var(--error);
-}
-
-.download-error {
-    font-size: 12px;
-    color: var(--text-secondary);
-    margin-bottom: 8px;
-    overflow-wrap: anywhere;
-}
-
-.download-info {
-    flex: 1;
-    min-width: 0;
-    overflow: hidden;
-}
-
-.download-output {
-    margin-top: 15px;
-    padding: 15px;
-    background: var(--bg-primary);
-    border: 1px solid var(--border);
-    font-family: 'IBM Plex Mono', monospace;
-    font-size: 11px;
-    max-height: 150px;
-    overflow-y: auto;
-    display: none;
-    color: var(--text-secondary);
-}
-
-.download-item.expanded .download-output {
-    display: block;
-}
-
-.toggle-output {
-    font-size: 11px;
-    color: var(--text-tertiary);
-    cursor: pointer;
-    text-decoration: none;
-    transition: color 0.2s;
-    margin-top: 10px;
-    display: inline-block;
-}
-
-.toggle-output:hover {
-    color: var(--accent);
-}
-
 .empty-state {
+    padding: 48px 16px;
     text-align: center;
-    padding: 60px 20px;
     color: var(--text-tertiary);
-    font-size: 12px;
-    letter-spacing: 1px;
-    text-transform: uppercase;
 }
 
-.status-badge {
-    display: inline-block;
-    padding: 4px 12px;
-    font-size: 10px;
-    font-weight: 400;
-    text-transform: uppercase;
-    letter-spacing: 1px;
-    border: 1px solid;
-}
-
-.status-badge.queued { 
-    color: var(--warning);
-    border-color: var(--warning);
-}
-
-.status-badge.downloading { 
-    color: var(--warning);
-    border-color: var(--warning);
-}
-
-.status-badge.completed { 
-    color: var(--success);
-    border-color: var(--success);
-}
-
-.status-badge.incomplete { 
-    color: var(--warning);
-    border-color: var(--warning);
-}
-
-.status-badge.failed { 
-    color: var(--error);
-    border-color: var(--error);
-}
-
-.config-editor {
-    width: 100%;
-    min-height: 400px;
-    padding: 20px;
-    background: var(--bg-primary);
-    border: 1px solid var(--border);
-    color: var(--text-primary);
-    font-family: 'IBM Plex Mono', monospace;
-    font-size: 13px;
-    resize: vertical;
-}
-
-.config-editor:focus {
-    outline: none;
-    border-color: var(--accent);
-}
-
-.config-buttons {
-    margin-top: 20px;
-    display: flex;
-    gap: 10px;
-}
-
+/* Files and config */
 .file-list {
-    max-height: 500px;
-    overflow-y: auto;
-    margin-top: 20px;
+    margin-top: 16px;
 }
 
 .file-item {
     display: flex;
     justify-content: space-between;
-    padding: 15px;
-    background: var(--bg-tertiary);
-    border: 1px solid var(--border);
-    margin-bottom: 8px;
-    transition: border-color 0.2s;
-}
-
-.file-item:hover {
-    border-color: var(--text-tertiary);
+    gap: 4px 24px;
 }
 
 .file-name {
-    flex: 1;
     font-size: 13px;
-    color: var(--text-primary);
-    word-break: break-all;
-    font-family: 'IBM Plex Mono', monospace;
+    overflow-wrap: anywhere;
 }
 
 .file-meta {
-    font-size: 11px;
-    color: var(--text-tertiary);
-    margin-left: 20px;
-    text-transform: uppercase;
-    letter-spacing: 0.5px;
-}
-
-/* Search Styles */
-.search-container {
-    margin-bottom: 20px;
-}
-
-.search-options {
-    display: flex;
-    gap: 10px;
-    margin-bottom: 15px;
-}
-
-.search-type-selector {
-    display: flex;
-    gap: 0;
-    flex: 1;
-}
-
-.search-type-btn {
-    padding: 10px 20px;
-    background: var(--bg-primary);
-    border: 1px solid var(--border);
-    color: var(--text-tertiary);
-    cursor: pointer;
-    transition: all 0.2s;
-    flex: 1;
-}
-
-.search-type-btn:not(:last-child) {
-    border-right: none;
-}
-
-.search-type-btn.active {
-    background: var(--accent);
-    color: var(--bg-primary);
-    border-color: var(--accent);
-}
-
-.search-type-btn:hover:not(.active) {
-    color: var(--text-secondary);
-}
-
-.search-controls {
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    margin-bottom: 20px;
-    padding: 15px;
-    background: var(--bg-tertiary);
-    border: 1px solid var(--border);
-}
-
-.pagination {
-    display: flex;
-    align-items: center;
-    gap: 15px;
-}
-
-.pagination button {
-    padding: 8px 16px;
-    font-size: 11px;
-}
-
-#pageInfo {
-    font-size: 12px;
-    color: var(--text-secondary);
-    text-transform: uppercase;
-    letter-spacing: 0.5px;
-}
-
-.results-info {
-    font-size: 12px;
-    color: var(--text-secondary);
-    text-transform: uppercase;
-    letter-spacing: 0.5px;
-}
-
-.search-results {
-    max-height: 500px;
-    overflow-y: auto;
-}
-
-.search-result-item {
-    display: flex;
-    align-items: center;
-    padding: 20px;
-    background: var(--bg-tertiary);
-    border: 1px solid var(--border);
-    margin-bottom: 8px;
-    transition: all 0.2s;
-    gap: 20px;
-}
-
-.search-result-item:hover {
-    border-color: var(--text-tertiary);
-}
-
-.result-album-art {
-    width: 60px;
-    height: 60px;
-    object-fit: cover;
-    background: var(--bg-primary);
-    border: 1px solid var(--border);
     flex-shrink: 0;
-}
-
-.result-album-art.placeholder {
-    display: flex;
-    align-items: center;
-    justify-content: center;
+    font-size: 12px;
     color: var(--text-tertiary);
-    font-size: 24px;
+    font-variant-numeric: tabular-nums;
 }
 
-.result-info {
-    flex: 1;
-    min-width: 0;
-}
-
-.result-service {
-    display: inline-block;
-    padding: 2px 8px;
-    border: 1px solid var(--text-tertiary);
-    color: var(--text-tertiary);
-    font-size: 10px;
-    text-transform: uppercase;
-    letter-spacing: 0.5px;
-    margin-bottom: 8px;
-}
-
-.result-title {
-    font-weight: 400;
+.config-editor {
+    display: block;
+    width: 100%;
+    min-height: 400px;
+    padding: 16px;
+    background: var(--bg-primary);
+    border: 1px solid var(--border);
     color: var(--text-primary);
-    font-size: 14px;
+    font-family: inherit;
+    font-size: 13px;
+    line-height: 20px;
+    resize: vertical;
+}
+
+.config-buttons {
+    display: flex;
+    gap: 12px;
+    margin-top: 16px;
+}
+
+/* Errors */
+.error-state {
+    padding: 16px;
+    background: var(--bg-tertiary);
+    border: 1px solid var(--error);
+}
+
+.error-title {
+    font-weight: 500;
+    color: var(--error);
     margin-bottom: 4px;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
 }
 
-.result-artist {
-    color: var(--text-secondary);
+.error-details {
+    margin-top: 12px;
+    padding-top: 12px;
+    border-top: 1px solid var(--border);
     font-size: 12px;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
+    color: var(--text-secondary);
 }
 
-.result-id {
-    font-size: 10px;
-    color: var(--text-tertiary);
-    margin-top: 4px;
-    font-family: 'IBM Plex Mono', monospace;
+.error-traceback summary {
+    padding: 8px 0;
+    cursor: pointer;
+    transition: color var(--ease);
 }
 
-.result-download-btn {
-    padding: 10px 20px;
-    font-size: 11px;
-    flex-shrink: 0;
-}
-
-.result-extra-meta
-{
-    font-size: 11px;
+.error-traceback summary:hover {
     color: var(--text-primary);
-    margin-top: 4px;
-    font-family: 'IBM Plex Mono', monospace;
 }
-/* Scrollbar Styling */
+
+.error-traceback pre {
+    max-height: 300px;
+    padding: 12px;
+    overflow: auto;
+    background: var(--bg-primary);
+    border: 1px solid var(--border);
+    font-family: inherit;
+}
+
+/* Scrollbar */
 ::-webkit-scrollbar {
     width: 8px;
     height: 8px;
@@ -635,226 +535,99 @@ button:disabled {
 }
 
 ::-webkit-scrollbar-thumb {
-    background: var(--border);
-    border: none;
-}
-
-::-webkit-scrollbar-thumb:hover {
-    background: var(--text-tertiary);
-}
-
-/* Loading animation */
-@keyframes pulse {
-    0% { opacity: 0.3; }
-    50% { opacity: 0.6; }
-    100% { opacity: 0.3; }
-}
-
-.result-album-art.placeholder {
-    animation: pulse 2s infinite;
-}
-
-.result-album-art img {
-    animation: none;
-}
-.result-album-art.placeholder.loaded {
-    animation: none;
-}
-.search-section {
-    margin: 25px 0;
-    padding: 20px;
-    background: var(--bg-tertiary);
-    border: 1px solid var(--border);
-}
-
-.search-header {
-    display: flex;
-    align-items: center;
-    margin-bottom: 15px;
-}
-
-.search-header h2 {
-    font-size: 16px;
-    font-weight: 500;
-    letter-spacing: 1px;
-    text-transform: uppercase;
-    color: var(--text-primary);
-    margin-right: 15px;
-}
-
-.search-header .divider {
-    flex: 1;
-    height: 1px;
-    background: var(--border);
-}
-
-/* Add to your style.css file */
-.section {
-    background: var(--bg-secondary);
-    border: 1px solid var(--border);
-    padding: 25px;
-    margin-bottom: 20px;
-}
-
-.section-header {
-    display: flex;
-    align-items: center;
-    margin-bottom: 20px;
-}
-
-.section-header h2 {
-    font-size: 16px;
-    font-weight: 500;
-    letter-spacing: 1px;
-    text-transform: uppercase;
-    color: var(--text-primary);
-    margin-right: 15px;
-}
-
-.section-header .divider {
-    flex: 1;
-    height: 1px;
-    background: var(--border);
-}
-
-.url-section .input-group {
-    margin-bottom: 0;
-}
-
-.search-section .search-container {
-    margin-bottom: 20px;
-}
-
-.search-section .search-controls {
-    margin-bottom: 20px;
-}
-
-.tabs-section .tabs {
-    margin-bottom: 20px;
-}
-
-/* error etyles */
-.error-state {
-    background: rgba(255, 70, 70, 0.1);
-    border: 2px solid #ff4646;
-    border-radius: 4px;
-    padding: 20px;
-    margin: 20px 0;
-    text-align: left;
-}
-
-.error-title {
-    font-size: 18px;
-    font-weight: 600;
-    color: #ff4646;
-    margin-bottom: 12px;
-    letter-spacing: 1px;
-}
-
-.error-message {
-    font-size: 14px;
-    color: #ff6b6b;
-    margin-bottom: 15px;
-    line-height: 1.6;
-    font-weight: 500;
-}
-
-.error-details {
-    margin-top: 15px;
-    padding-top: 15px;
-    border-top: 1px solid rgba(255, 70, 70, 0.3);
-}
-
-.error-detail-line {
-    font-size: 12px;
-    color: #999;
-    margin: 5px 0;
-    font-family: 'IBM Plex Mono', monospace;
-}
-
-.error-traceback {
-    margin-top: 10px;
-    cursor: pointer;
-}
-
-.error-traceback summary {
-    font-size: 12px;
-    color: #aaa;
-    padding: 8px 0;
-    user-select: none;
-    list-style: none;
-    cursor: pointer;
-    transition: color 0.2s;
-}
-
-.error-traceback summary:hover {
-    color: #ff6b6b;
-}
-
-.error-traceback summary::-webkit-details-marker {
-    display: none;
-}
-
-.error-traceback[open] summary {
-    color: #ff6b6b;
-    margin-bottom: 10px;
-}
-
-.error-traceback pre {
-    background: rgba(0, 0, 0, 0.3);
-    border: 1px solid rgba(255, 70, 70, 0.3);
-    border-radius: 4px;
-    padding: 12px;
-    overflow-x: auto;
-    font-size: 11px;
-    line-height: 1.5;
-    color: #ddd;
-    max-height: 300px;
-    overflow-y: auto;
-}
-
-.error-traceback pre::-webkit-scrollbar {
-    width: 8px;
-    height: 8px;
-}
-
-.error-traceback pre::-webkit-scrollbar-track {
-    background: rgba(0, 0, 0, 0.2);
-    border-radius: 4px;
-}
-
-.error-traceback pre::-webkit-scrollbar-thumb {
-    background: rgba(255, 70, 70, 0.5);
-    border-radius: 4px;
-}
-
-.error-traceback pre::-webkit-scrollbar-thumb:hover {
-    background: rgba(255, 70, 70, 0.7);
-}
-
-.empty-state {
-    padding: 40px 20px;
-    text-align: center;
-    color: #666;
-    font-weight: 500;
-    letter-spacing: 1px;
+    background: var(--border-strong);
 }
 
 @media (max-width: 768px) {
-    .error-state {
-        padding: 15px;
+    body {
+        padding: 12px;
     }
-    
-    .error-title {
+
+    .header {
+        padding: 12px 0 20px;
+        margin-bottom: 20px;
+    }
+
+    h1 {
+        font-size: 28px;
+        line-height: 36px;
+        letter-spacing: 4px;
+    }
+
+    .section {
+        padding: 16px;
+        margin-bottom: 16px;
+    }
+
+    input[type="text"],
+    select,
+    .config-editor {
         font-size: 16px;
     }
-    
-    .error-message {
-        font-size: 13px;
+
+    .search-options,
+    .url-section .input-group {
+        flex-direction: column;
     }
-    
-    .error-traceback pre {
-        font-size: 10px;
-        padding: 10px;
+
+    .url-section .input-group > *,
+    .search-type-selector {
+        flex: none;
+        width: 100%;
+    }
+
+    .search-type-btn,
+    .tab {
+        flex: 1;
+        padding: 0 8px;
+    }
+
+    .search-section .input-group button {
+        padding: 0 16px;
+    }
+
+    .search-controls,
+    .pagination {
+        gap: 12px;
+    }
+
+    .pagination button,
+    .result-download-btn {
+        height: 40px;
+        padding: 0 12px;
+    }
+
+    .search-result-item,
+    .download-content {
+        gap: 12px;
+    }
+
+    .result-album-art,
+    .download-album-art {
+        width: 56px;
+        height: 56px;
+    }
+
+    .result-title,
+    .download-title {
+        display: -webkit-box;
+        -webkit-box-orient: vertical;
+        -webkit-line-clamp: 2;
+        white-space: normal;
+        overflow-wrap: anywhere;
+    }
+
+    .download-spinner {
+        margin: 0 4px;
+    }
+
+    .file-item {
+        flex-direction: column;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    * {
+        transition: none !important;
     }
 }

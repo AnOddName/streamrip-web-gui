@@ -1,6 +1,7 @@
 import logging
 from flask import Flask, render_template, request, jsonify, Response, stream_with_context
 import subprocess
+import uuid
 import os
 import threading
 import queue
@@ -10,6 +11,7 @@ import requests
 import shutil
 import re
 import json
+from urllib.parse import urlparse
 
 #new logging config
 logging.basicConfig(
@@ -31,6 +33,85 @@ sse_clients = []
 album_art_cache = {}
 cache_lock = threading.Lock()
 MAX_HISTORY = 50 
+
+QUALITY_LIMITS = {
+    'qobuz': (1, 4),
+    'tidal': (0, 3),
+    'deezer': (0, 2),
+    'soundcloud': (0, 4),
+}
+
+SOUNDCLOUD_ID_PATTERNS = {
+    'track': re.compile(r'\d+\|(?:_non_streamable|_original_download|https://api-v2\.soundcloud\.com/\S+)'),
+    'playlist': re.compile(r'\d+'),
+}
+
+RIP_ERROR_LINE = re.compile(r'^(?:\[[^\]]*\]\s*)?ERROR\s+(.*)')
+RIP_SOURCE_SUFFIX = re.compile(r'\s{2,}\w+\.py:\d+$')
+RIP_HARMLESS_ERRORS = (
+    "Error downloading track '",
+    'Error downloading artwork',
+    'Error fetching album of track',
+)
+RIP_NOTHING_DOWNLOADED = (
+    'Found invalid url',
+    'Error loading config from',
+    'SSL Certificate verification error',
+)
+RIP_EXCEPTION_LINE = re.compile(r'^\w*(?:Error|Exception)\b')
+
+
+def get_service(url):
+    try:
+        parsed = urlparse(url)
+        host = parsed.hostname or ''
+    except ValueError:
+        return None
+
+    if parsed.scheme not in ('http', 'https'):
+        return None
+    if parsed.scheme == 'https' and host == 'soundcloud.com':
+        return 'soundcloud'
+    if parsed.scheme == 'https' and host == 'deezer.page.link':
+        return 'deezer'
+    match = re.fullmatch(r'(?:(?:www|open|play|listen)\.)?(qobuz|tidal|deezer)\.com', host)
+    return match.group(1) if match else None
+
+
+def get_item_type(url, service):
+    if service == 'soundcloud':
+        return 'playlist' if '/sets/' in url else 'track'
+    match = re.search(r'/(album|track|playlist|artist|label)/', url)
+    return match.group(1) if match else None
+
+
+def clamp_quality(quality, service):
+    lowest, highest = QUALITY_LIMITS[service]
+    return max(lowest, min(highest, int(quality)))
+
+
+def classify_result(returncode, output_lines, item_type):
+    if returncode != 0:
+        for line in reversed(output_lines):
+            if RIP_EXCEPTION_LINE.match(line):
+                return 'failed', line
+        return 'failed', f'streamrip exited with code {returncode}'
+
+    errors = []
+    for line in output_lines:
+        if line.startswith(RIP_NOTHING_DOWNLOADED):
+            return 'failed', line
+        match = RIP_ERROR_LINE.match(line)
+        if match and not match.group(1).startswith(RIP_HARMLESS_ERRORS):
+            errors.append(RIP_SOURCE_SUFFIX.sub('', match.group(1)))
+
+    if not errors:
+        return 'completed', None
+    if item_type == 'track':
+        return 'failed', errors[0]
+    more = f' (+{len(errors) - 1} more)' if len(errors) > 1 else ''
+    return 'incomplete', errors[0] + more
+
          
 class DownloadWorker(threading.Thread):
     def __init__(self):
@@ -71,7 +152,7 @@ class DownloadWorker(threading.Thread):
                     cmd.extend(['--config-path', STREAMRIP_CONFIG])
                 cmd.extend(['-f', DOWNLOAD_DIR])
                 cmd.extend(['-q', str(quality)])
-                cmd.extend(['url', url])
+                cmd.extend(task['target'])
 
                 process = subprocess.Popen(
                     cmd,
@@ -81,6 +162,7 @@ class DownloadWorker(threading.Thread):
                     encoding='utf-8',
                     errors='replace',
                     bufsize=1,
+                    env={**os.environ, 'COLUMNS': '160'},
                 )
                 
                 self.current_process = process
@@ -99,14 +181,17 @@ class DownloadWorker(threading.Thread):
                 
                 process.wait()
 
-                status = 'completed' if process.returncode == 0 else 'failed'
+                status, error = classify_result(process.returncode, output_lines, task.get('type'))
                 full_output = "\n".join(output_lines)
+                if status != 'completed':
+                    logger.error(f"Download {status}: {' '.join(cmd)}\n{full_output}")
 
                 download_history.append({
                     'id': task_id,
                     'status': status,
                     'metadata': metadata,
                     'output': full_output,
+                    'error': error,
                     'completed_at': time.time()
                 })
                 del download_history[:-MAX_HISTORY]
@@ -116,7 +201,8 @@ class DownloadWorker(threading.Thread):
                     'id': task_id,
                     'status': status,
                     'metadata': metadata,
-                    'output': full_output
+                    'output': full_output,
+                    'error': error
                 })
 
             except Exception as e:
@@ -196,32 +282,46 @@ for _ in range(MAX_CONCURRENT_DOWNLOADS):
 def index():
     return render_template('index.html')
 
+def queue_download(target, service, item_type, quality, metadata, url=''):
+    task_id = f"dl_{uuid.uuid4().hex}"
+    download_queue.put({
+        'id': task_id,
+        'target': target,
+        'url': url,
+        'type': item_type,
+        'quality': clamp_quality(quality, service),
+        'metadata': metadata
+    })
+    return task_id
+
+
+def parse_quality(data):
+    try:
+        return int(data.get('quality', 3))
+    except (TypeError, ValueError):
+        return None
+
+
+UNSUPPORTED_URL_ERROR = 'Unsupported link. Use a Qobuz, Tidal, Deezer or SoundCloud URL.'
+
+
 @app.route('/api/download', methods=['POST'])
 def start_download():
     data = request.json
-    url = data.get('url')
-    quality = data.get('quality', 3)
+    url = (data.get('url') or '').strip()
+    quality = parse_quality(data)
     
     if not url:
         return jsonify({'error': 'URL is required'}), 400
+    if quality is None:
+        return jsonify({'error': 'Invalid quality'}), 400
     
-    #Validate URL (basic check)
-    #youtube-dl for later
-    valid_services = ['spotify.com', 'deezer.com', 'tidal.com', 'qobuz.com', 'soundcloud.com', 'youtube.com']
-    if not any(service in url.lower() for service in valid_services):
-        return jsonify({'error': 'Unsupported service URL'}), 400
+    service = get_service(url)
+    if not service:
+        return jsonify({'error': UNSUPPORTED_URL_ERROR}), 400
     
     metadata = extract_metadata_from_url(url)
-    
-    task_id = f"dl_{int(time.time() * 1000)}"
-    task = {
-        'id': task_id,
-        'url': url,
-        'quality': quality,
-        'metadata': metadata 
-    }
-    
-    download_queue.put(task)
+    task_id = queue_download(['url', url], service, get_item_type(url, service), quality, metadata, url)
     
     return jsonify({'task_id': task_id, 'status': 'queued'})
 
@@ -663,7 +763,7 @@ def get_qobuz_app_id():
 
 
 def construct_url(source, media_type, item_id):
-    if not item_id:
+    if not item_id or source == 'soundcloud':
         return ''
     
     url_patterns = {
@@ -684,11 +784,6 @@ def construct_url(source, media_type, item_id):
             'track': f'https://www.deezer.com/track/{item_id}',
             'artist': f'https://www.deezer.com/artist/{item_id}',
             'playlist': f'https://www.deezer.com/playlist/{item_id}'
-        },
-        'soundcloud': {
-            'track': f'https://soundcloud.com/{item_id}',
-            'album': f'https://soundcloud.com/{item_id}',
-            'playlist': f'https://soundcloud.com/{item_id}'
         }
     }
     
@@ -710,15 +805,7 @@ def extract_metadata_from_url(url):
     }
     
     try:
-        if 'spotify.com' in url:
-            metadata['service'] = 'spotify'
-            match = re.search(r'/(album|track|playlist|artist)/([a-zA-Z0-9]+)', url)
-            if match:
-                metadata['type'] = match.group(1)
-                metadata['id'] = match.group(2)
-                #Note: Spotify requires OAuth for metadata, so we can't easily fetch it
-                
-        elif 'qobuz.com' in url:
+        if 'qobuz.com' in url:
             metadata['service'] = 'qobuz'
             match = re.search(r'/(album|track|playlist|artist)/([0-9]+)', url)
             if match:
@@ -822,18 +909,34 @@ def fetch_deezer_metadata(item_id, item_type):
 @app.route('/api/download-from-url', methods=['POST'])
 def download_from_url():
     data = request.json
-    url = data.get('url')
-    quality = data.get('quality', 3)
+    url = (data.get('url') or '').strip()
+    quality = parse_quality(data)
     
     title = data.get('title')
     artist = data.get('artist')
     album_art = data.get('album_art')
-    service = data.get('service')
     
-    if not url:
-        return jsonify({'error': 'URL required'}), 400
+    if quality is None:
+        return jsonify({'error': 'Invalid quality'}), 400
     
-    if title and artist and service:
+    if data.get('service') == 'soundcloud' and data.get('id'):
+        service = 'soundcloud'
+        item_type = data.get('type')
+        item_id = str(data['id'])
+        pattern = SOUNDCLOUD_ID_PATTERNS.get(item_type)
+        if not pattern or not pattern.fullmatch(item_id):
+            return jsonify({'error': 'Invalid SoundCloud item'}), 400
+        target = ['id', service, item_type, item_id]
+    else:
+        if not url:
+            return jsonify({'error': 'URL required'}), 400
+        service = get_service(url)
+        if not service:
+            return jsonify({'error': UNSUPPORTED_URL_ERROR}), 400
+        item_type = get_item_type(url, service)
+        target = ['url', url]
+    
+    if (title and artist) or not url:
         metadata = {
             'title': title,
             'artist': artist,
@@ -843,25 +946,14 @@ def download_from_url():
     else:
         metadata = extract_metadata_from_url(url)
     
-    task_id = f"dl_{int(time.time() * 1000)}"
-    task = {
-        'id': task_id,
-        'url': url,
-        'quality': quality,
-        'metadata': metadata
-    }
-    
-    download_queue.put(task)
+    task_id = queue_download(target, service, item_type, quality, metadata, url)
     
     return jsonify({
         'task_id': task_id, 
         'status': 'queued',
         'metadata': metadata
     })
-    
-    
 
-        
 
 if __name__ == '__main__':
     logger.info("Starting Streamrip Web application...")

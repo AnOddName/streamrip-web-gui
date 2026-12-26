@@ -43,7 +43,7 @@
                 </div>
             </div>
             
-            <div class="search-controls">
+            <div id="searchControls" class="search-controls" hidden>
                 <div class="pagination">
                     <button id="prevPage" onclick="changePage(-1)" disabled>Prev</button>
                     <span id="pageInfo">Page 1 of 1</span>
@@ -52,11 +52,13 @@
                 <div class="results-info">
                     <span id="resultsCount">0 results</span>
                 </div>
+                <label id="searchQualityField" class="search-quality">
+                    Quality
+                    <select id="searchQuality" onchange="preferredQuality = parseInt(this.value)"></select>
+                </label>
             </div>
 
-            <div id="searchResults" class="search-results">
-                <div class="empty-state">Search results show up here</div>
-            </div>
+            <div id="searchResults" class="search-results"></div>
         </div>
 
         <!-- URL Download Section -->
@@ -71,8 +73,8 @@
                     <option value="0">128kbps MP3</option>
                     <option value="1">320kbps MP3</option>
                     <option value="2">16-bit FLAC</option>
-                    <option value="3" selected>24-bit FLAC (up to 96kHz)</option>
-                    <option value="4">24-bit FLAC (up to 192kHz)</option>
+                    <option value="3" selected>24-bit FLAC (96kHz)</option>
+                    <option value="4">24-bit FLAC (192kHz)</option>
                 </select>
                 <button id="downloadBtn" onclick="startDownload()">Download</button>
             </div>

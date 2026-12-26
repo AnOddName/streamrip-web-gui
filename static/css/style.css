@@ -192,6 +192,10 @@ button:disabled {
     border-left: 3px solid var(--success);
 }
 
+.download-item.incomplete {
+    border-left: 3px solid var(--warning);
+}
+
 .download-item.failed {
     border-left: 3px solid var(--error);
 }
@@ -298,8 +302,19 @@ button:disabled {
     color: var(--success);
 }
 
+.download-album-art.placeholder.warning {
+    color: var(--warning);
+}
+
 .download-album-art.placeholder.error {
     color: var(--error);
+}
+
+.download-error {
+    font-size: 12px;
+    color: var(--text-secondary);
+    margin-bottom: 8px;
+    overflow-wrap: anywhere;
 }
 
 .download-info {
@@ -371,6 +386,11 @@ button:disabled {
 .status-badge.completed { 
     color: var(--success);
     border-color: var(--success);
+}
+
+.status-badge.incomplete { 
+    color: var(--warning);
+    border-color: var(--warning);
 }
 
 .status-badge.failed { 

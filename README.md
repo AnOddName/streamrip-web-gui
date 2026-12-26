@@ -5,7 +5,7 @@
 A web interface for [Streamrip](https://github.com/nathom/streamrip), providing a GUI for downloading music from various streaming services. 
 
 Streamrip is lit but CLI-only. Having to SSH into my stupid little server each time I wanted to download a track was too much effort for me. 
-(Mainly Quboz for me low key I don't even know if Tidal/Deezer work because I don't have accounts for them)
+(Mainly Quboz and Deezer for me low key I don't even know if Tidal works because I don't have an account for that)
 
 Intended to be used for Docker/Docker-Compose but you can run it locally too.
 

@@ -61,6 +61,44 @@ RIP_NOTHING_DOWNLOADED = (
 RIP_EXCEPTION_LINE = re.compile(r'^\w*(?:Error|Exception)\b')
 
 
+DATABASE_PATH_LINE = re.compile(
+    r'''^([ \t]*(downloads|failed_downloads)_path[ \t]*=[ \t]*)(?:"([^"\n]*)"|'([^'\n]*)')''', re.MULTILINE)
+
+
+def fix_database_paths(config_content):
+    config_dir = os.path.dirname(os.path.abspath(STREAMRIP_CONFIG))
+
+    def replace(match):
+        prefix, name, quoted, literal = match.groups()
+        path = quoted.replace('\\\\', '\\') if quoted is not None else literal
+        if path and os.path.isdir(os.path.dirname(path) or '.'):
+            return match.group(0)
+        filename = re.split(r'[\\/]', path)[-1] or f'{name}.db'
+        new_path = os.path.join(config_dir, filename)
+        logger.warning(f"Database folder for '{path}' does not exist, using '{new_path}'")
+        return prefix + json.dumps(new_path, ensure_ascii=False)
+
+    return DATABASE_PATH_LINE.sub(replace, config_content)
+
+
+def repair_config_file():
+    try:
+        with open(STREAMRIP_CONFIG, 'r', encoding='utf-8', newline='') as f:
+            content = f.read()
+        fixed = fix_database_paths(content)
+        if fixed != content:
+            shutil.copy2(STREAMRIP_CONFIG, f"{STREAMRIP_CONFIG}.bak")
+            with open(STREAMRIP_CONFIG, 'w', encoding='utf-8', newline='') as f:
+                f.write(fixed)
+    except FileNotFoundError:
+        pass
+    except (OSError, UnicodeDecodeError) as e:
+        logger.error(f"Could not check the database paths in {STREAMRIP_CONFIG}: {e}")
+
+
+repair_config_file()
+
+
 def get_service(url):
     try:
         parsed = urlparse(url)
@@ -345,7 +383,7 @@ def config():
     
     elif request.method == 'POST':
         data = request.json
-        config_content = data.get('config', '')
+        config_content = fix_database_paths(data.get('config', ''))
         
         try:
             if os.path.exists(STREAMRIP_CONFIG):

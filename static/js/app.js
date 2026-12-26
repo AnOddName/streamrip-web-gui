@@ -8,6 +8,8 @@ let totalResults = 0;
 let allSearchResults = [];
 
 
+const SERVICE_NAMES = { qobuz: 'Qobuz', tidal: 'Tidal', deezer: 'Deezer', soundcloud: 'SoundCloud' };
+
 let eventSource = null;
 let activeDownloads = new Map();
 let downloadHistory = [];
@@ -141,20 +143,17 @@ function renderDownloadHistory() {
     if (!container) return;
     
     if (downloadHistory.length === 0) {
-        container.innerHTML = '<div class="empty-state">NO DOWNLOAD HISTORY</div>';
+        container.innerHTML = '<div class="empty-state">No download history</div>';
         return;
     }
     
     container.innerHTML = downloadHistory.map(item => {
-        const statusIcon = { completed: '✓', incomplete: '!' }[item.status] || '✗';
-        const statusClass = { completed: 'success', incomplete: 'warning' }[item.status] || 'error';
-        
         return `
         <div class="download-item ${item.status}">
             <div class="download-content">
                 ${item.metadata?.album_art ? 
                     `<img src="${item.metadata.album_art}" class="download-album-art" onerror="this.style.display='none'">` : 
-                    `<div class="download-album-art placeholder ${statusClass}">${statusIcon}</div>`
+                    `<div class="download-album-art placeholder">♪</div>`
                 }
                 <div class="download-info">
                     <div class="download-title">${item.metadata?.title || 'Unknown'}</div>
@@ -163,7 +162,7 @@ function renderDownloadHistory() {
                     <div class="download-meta">
                         <span class="status-badge ${item.status}">${item.status}</span>
                         ${item.metadata?.service ? 
-                            `<span class="service-badge">${item.metadata.service.toUpperCase()}</span>` : ''}
+                            `<span class="service-badge">${SERVICE_NAMES[item.metadata.service] || item.metadata.service}</span>` : ''}
                     </div>
                 </div>
             </div>
@@ -237,7 +236,7 @@ function renderActiveDownloads() {
     const container = document.getElementById('activeDownloads');
     
     if (activeDownloads.size === 0) {
-        container.innerHTML = '<div class="empty-state">NO ACTIVE DOWNLOADS</div>';
+        container.innerHTML = '<div class="empty-state">No active downloads</div>';
         return;
     }
     
@@ -246,7 +245,7 @@ function renderActiveDownloads() {
             <div class="download-content">
                 ${item.metadata.album_art ? 
                     `<img src="${item.metadata.album_art}" class="download-album-art">` : 
-                    `<div class="download-album-art placeholder">▶</div>`
+                    `<div class="download-album-art placeholder">♪</div>`
                 }
                 <div class="download-info">
                     <div class="download-title">${item.metadata.title || 'Unknown'}</div>
@@ -255,16 +254,14 @@ function renderActiveDownloads() {
                     <div class="download-meta">
                         <span class="status-badge ${item.status}">${item.status}</span>
                         ${item.metadata.service ? 
-                            `<span class="service-badge">${item.metadata.service.toUpperCase()}</span>` : ''}
+                            `<span class="service-badge">${SERVICE_NAMES[item.metadata.service] || item.metadata.service}</span>` : ''}
                     </div>
-                    ${item.output ? `<a class="toggle-output" onclick="toggleOutput('${item.id}')">SHOW OUTPUT</a>` : ''}
+                    ${item.output?.length ? `<a class="toggle-output" onclick="toggleOutput('${item.id}')">Show output</a>` : ''}
                 </div>
                 <div class="download-spinner"></div>
             </div>
-            ${item.output ? `
-                <div class="download-output">
-                    ${item.output}
-                </div>
+            ${item.output?.length ? `
+                <div class="download-output">${item.output}</div>
             ` : ''}
         </div>
     `).join('');
@@ -277,7 +274,7 @@ function toggleOutput(id) {
         item.classList.toggle('expanded');
         const toggleBtn = item.querySelector('.toggle-output');
         if (toggleBtn) {
-            toggleBtn.textContent = item.classList.contains('expanded') ? 'HIDE OUTPUT' : 'SHOW OUTPUT';
+            toggleBtn.textContent = item.classList.contains('expanded') ? 'Hide output' : 'Show output';
         }
     }
 }
@@ -379,7 +376,7 @@ async function loadFiles() {
         const container = document.getElementById('fileList');
         
         if (files.length === 0) {
-            container.innerHTML = '<div class="empty-state">NO FILES FOUND</div>';
+            container.innerHTML = '<div class="empty-state">No files found</div>';
             return;
         }
         
@@ -413,10 +410,12 @@ async function searchMusic() {
     }
     
     const resultsDiv = document.getElementById('searchResults');
-    resultsDiv.innerHTML = '<div class="empty-state">SEARCHING ' + source.toUpperCase() + '...</div>';
+    resultsDiv.innerHTML = `<div class="empty-state"><span class="search-spinner"></span>Searching ${SERVICE_NAMES[source]}</div>`;
     
     currentPage = 1;
     allSearchResults = [];
+    totalResults = 0;
+    updatePaginationControls();
     
     try {
         const response = await fetch('/api/search', {
@@ -435,19 +434,19 @@ async function searchMusic() {
         if (!response.ok) {
             const errorMsg = data.error || 'Search failed';
             let errorHtml = `<div class="error-state">
-                <div class="error-title">⚠ SEARCH ERROR</div>
+                <div class="error-title">Search error</div>
                 <div class="error-message">${escapeHtml(errorMsg)}</div>`;
             
             if (data.debug_info) {
                 errorHtml += `<div class="error-details">`;
                 
                 if (data.debug_info.return_code !== undefined) {
-                    errorHtml += `<div class="error-detail-line">Return Code: ${data.debug_info.return_code}</div>`;
+                    errorHtml += `<div class="error-detail-line">Return code: ${data.debug_info.return_code}</div>`;
                 }
                 
                 if (data.debug_info.stdout_preview) {
                     errorHtml += `<details class="error-traceback">
-                        <summary>▼ Show Technical Details</summary>
+                        <summary>Technical details</summary>
                         <pre>${escapeHtml(data.debug_info.stdout_preview)}</pre>
                     </details>`;
                 }
@@ -462,20 +461,20 @@ async function searchMusic() {
         }
         
         if (data.message) {
-            resultsDiv.innerHTML = `<div class="empty-state">${data.message.toUpperCase()}</div>`;
+            resultsDiv.innerHTML = `<div class="empty-state">${data.message}</div>`;
             updatePaginationControls();
         } else if (data.results && data.results.length > 0) {
             allSearchResults = data.results;
             totalResults = data.results.length;
             displayCurrentPage();
         } else {
-            resultsDiv.innerHTML = '<div class="empty-state">NO RESULTS FOUND ON ' + source.toUpperCase() + '</div>';
+            resultsDiv.innerHTML = `<div class="empty-state">No results found on ${SERVICE_NAMES[source]}</div>`;
             updatePaginationControls();
         }
     } catch (error) {
         console.error('Search error:', error);
         resultsDiv.innerHTML = `<div class="error-state">
-            <div class="error-title">⚠ CONNECTION ERROR</div>
+            <div class="error-title">Connection error</div>
             <div class="error-message">${escapeHtml(error.message)}</div>
         </div>`;
         updatePaginationControls();
@@ -500,26 +499,25 @@ function displayCurrentPage() {
     const resultsDiv = document.getElementById('searchResults');
     
     if (pageResults.length === 0) {
-        resultsDiv.innerHTML = '<div class="empty-state">NO RESULTS FOUND</div>';
+        resultsDiv.innerHTML = '<div class="empty-state">No results found</div>';
         return;
     }
     
     resultsDiv.innerHTML = pageResults.map((result, i) => `
         <div class="search-result-item" data-id="${result.id}" data-source="${result.service}" data-type="${result.type}">
-            <div class="result-album-art placeholder" id="art-${result.id}">▶</div>
+            <div class="result-album-art placeholder" id="art-${result.id}">♪</div>
             <div class="result-info">
-                <span class="result-service">${result.service}</span>
                 ${result.title ? `<div class="result-title">${result.title}</div>` : ''}
                 <div class="result-artist">${result.artist || result.desc}</div>
-                ${result.id ? `<div class="result-id">ID: ${result.id.split('|')[0]} (${result.type})</div>` : ''}
+                ${result.id ? `<div class="result-meta"><span class="result-id">ID ${result.id.split('|')[0]}</span></div>` : ''}
             </div>
             ${result.id ? `
                 <button class="result-download-btn" onclick="downloadResult(${startIndex + i}, this)">
-                    DOWNLOAD
+                    Download
                 </button>
             ` : `
-                <button class="result-download-btn" disabled style="opacity: 0.3;">
-                    NO URL
+                <button class="result-download-btn" disabled>
+                    No link
                 </button>
             `}
         </div>
@@ -529,9 +527,9 @@ function displayCurrentPage() {
     loadAlbumArtForVisibleItems();
 }
 function updatePaginationControls() {
-    const totalPages = Math.ceil(totalResults / itemsPerPage);
+    const totalPages = Math.max(1, Math.ceil(totalResults / itemsPerPage));
     document.getElementById('pageInfo').textContent = `Page ${currentPage} of ${totalPages}`;
-    document.getElementById('resultsCount').textContent = `${totalResults} results`;
+    document.getElementById('resultsCount').textContent = `${totalResults} ${totalResults === 1 ? 'result' : 'results'}`;
     
     document.getElementById('prevPage').disabled = currentPage <= 1;
     document.getElementById('nextPage').disabled = currentPage >= totalPages;
@@ -593,19 +591,7 @@ async function loadAlbumArtForVisibleItems() {
                 const artElement = document.getElementById(`art-${itemId}`);
                 if (artElement) {
                     artElement.classList.remove('placeholder');
-                    artElement.innerHTML = `<img src="${data.album_art}" alt="Album art" class="result-album-art" onerror="this.parentElement.classList.add('placeholder'); this.parentElement.innerHTML='▶'">`;
-                }
-            } else {
-                const artElement = document.getElementById(`art-${itemId}`);
-                if (artElement && artElement.classList.contains('placeholder')) {
-                    artElement.classList.add('loaded');
-                    if (type === 'artist') {
-                        artElement.innerHTML = '👤';
-                    } else if (type === 'track') {
-                        artElement.innerHTML = '🎵';
-                    } else {
-                        artElement.innerHTML = '▶';
-                    }
+                    artElement.innerHTML = `<img src="${data.album_art}" alt="Album art" onerror="this.parentElement.classList.add('placeholder'); this.parentElement.textContent='♪'">`;
                 }
             }
 
@@ -616,17 +602,17 @@ async function loadAlbumArtForVisibleItems() {
                     if (existing) existing.remove();
 
                     const parts = [];
-                    if (data.release_type) parts.push(data.release_type.toUpperCase());
+                    if (data.release_type) parts.push(data.release_type.charAt(0).toUpperCase() + data.release_type.slice(1));
                     if (data.year) parts.push(data.year);
                     if (data.tracks_count) parts.push(`${data.tracks_count} tracks`);
 
 
-                    const meta = document.createElement('div');
+                    const meta = document.createElement('span');
                     meta.className = 'result-extra-meta';
                     meta.textContent = parts.join(' · ');
                     const resultId = infoEl.querySelector('.result-id');
                     if (resultId) {
-                        infoEl.insertBefore(meta, resultId);
+                        resultId.before(meta);
                     } else {
                         infoEl.appendChild(meta); // fallback if no result-id exists
                     }
@@ -635,16 +621,6 @@ async function loadAlbumArtForVisibleItems() {
 
         } catch (error) {
             console.error('Error loading album art:', error);
-            const artElement = document.getElementById(`art-${itemId}`);
-            if (artElement && artElement.classList.contains('placeholder')) {
-                if (type === 'artist') {
-                    artElement.innerHTML = '👤';
-                } else if (type === 'track') {
-                    artElement.innerHTML = '🎵';
-                } else {
-                    artElement.innerHTML = '▶';
-                }
-            }
         }
     }
 }

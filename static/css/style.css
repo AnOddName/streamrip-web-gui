@@ -49,6 +49,10 @@ h1 {
     letter-spacing: 8px;
 }
 
+[hidden] {
+    display: none !important;
+}
+
 /* Sections */
 .section {
     background: var(--bg-secondary);
@@ -194,9 +198,9 @@ button:disabled {
 
 .search-controls {
     display: flex;
-    justify-content: space-between;
+    flex-wrap: wrap;
     align-items: center;
-    gap: 16px;
+    gap: 12px 24px;
     margin: 20px 0 12px;
     font-size: 13px;
     color: var(--text-secondary);
@@ -207,6 +211,26 @@ button:disabled {
     display: flex;
     align-items: center;
     gap: 16px;
+}
+
+.search-quality {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    margin-left: auto;
+}
+
+.search-quality select {
+    height: 36px;
+    font-size: 13px;
+}
+
+.search-results:not(:empty) {
+    margin-top: 20px;
+}
+
+.search-controls:not([hidden]) + .search-results {
+    margin-top: 0;
 }
 
 /* Rows */
@@ -586,9 +610,24 @@ button:disabled {
         padding: 0 16px;
     }
 
+    .search-controls {
+        justify-content: space-between;
+    }
+
     .search-controls,
     .pagination {
         gap: 12px;
+    }
+
+    .search-quality {
+        width: 100%;
+    }
+
+    .search-quality select {
+        flex: 1;
+        min-width: 0;
+        height: 44px;
+        font-size: 16px;
     }
 
     .pagination button,
